@@ -1,0 +1,188 @@
+{
+	"textures": [
+		{
+			"image": "door.png",
+			"format": "RGBA8888",
+			"size": {
+				"w": 217,
+				"h": 1541
+			},
+			"scale": 1,
+			"frames": [
+				{
+					"filename": "Door8.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 19,
+						"y": 11,
+						"w": 215,
+						"h": 238
+					},
+					"frame": {
+						"x": 1,
+						"y": 1,
+						"w": 215,
+						"h": 238
+					}
+				},
+				{
+					"filename": "Door3.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 19,
+						"y": 59,
+						"w": 215,
+						"h": 190
+					},
+					"frame": {
+						"x": 1,
+						"y": 241,
+						"w": 215,
+						"h": 190
+					}
+				},
+				{
+					"filename": "Door4.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 19,
+						"y": 59,
+						"w": 215,
+						"h": 190
+					},
+					"frame": {
+						"x": 1,
+						"y": 433,
+						"w": 215,
+						"h": 190
+					}
+				},
+				{
+					"filename": "Door5.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 19,
+						"y": 59,
+						"w": 215,
+						"h": 190
+					},
+					"frame": {
+						"x": 1,
+						"y": 625,
+						"w": 215,
+						"h": 190
+					}
+				},
+				{
+					"filename": "Door6.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 19,
+						"y": 67,
+						"w": 215,
+						"h": 179
+					},
+					"frame": {
+						"x": 1,
+						"y": 817,
+						"w": 215,
+						"h": 179
+					}
+				},
+				{
+					"filename": "Door7.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 19,
+						"y": 69,
+						"w": 215,
+						"h": 179
+					},
+					"frame": {
+						"x": 1,
+						"y": 998,
+						"w": 215,
+						"h": 179
+					}
+				},
+				{
+					"filename": "Door2.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 31,
+						"y": 69,
+						"w": 203,
+						"h": 180
+					},
+					"frame": {
+						"x": 1,
+						"y": 1179,
+						"w": 203,
+						"h": 180
+					}
+				},
+				{
+					"filename": "Door1.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 264,
+						"h": 275
+					},
+					"spriteSourceSize": {
+						"x": 42,
+						"y": 70,
+						"w": 192,
+						"h": 179
+					},
+					"frame": {
+						"x": 1,
+						"y": 1361,
+						"w": 192,
+						"h": 179
+					}
+				}
+			]
+		}
+	],
+	"meta": {
+		"app": "https://www.codeandweb.com/texturepacker",
+		"version": "3.0",
+		"smartupdate": "$TexturePacker:SmartUpdate:ae2c807b6c63e1f887931c691407cdfe:ad98e0fc8ac334d5ce0410229e2e8a03:2a34754d8ab80f40243b52c06ba4cba5$"
+	}
+}

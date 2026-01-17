@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Lid</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: white;
+            cursor: default;
+        }
+
+        #game {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        #cat {
+            position: absolute;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            transform: translate(-50%, -50%) scale(1.5);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .door {
+            position: absolute;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            transform: translate(-50%, -50%) scale(0.2);
+            pointer-events: none;
+        }
+
+        .mouse {
+            position: absolute;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            transform: translate(-50%, -50%) scale(1.5);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .grandma {
+            position: absolute;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            transform: translate(-50%, -50%) scale(2.5);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .monster {
+            position: absolute;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            transform: translate(-50%, -50%) scale(3.6);
+            pointer-events: none;
+            z-index: 7;
+        }
+
+        #hearts {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 5px;
+        }
+
+        .heart {
+            width: 24px;
+            height: 24px;
+            image-rendering: pixelated;
+        }
+
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 32px;
+            color: red;
+            display: none;
+            z-index: 200;
+        }
+
+        #start-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border: 4px solid black;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            padding: 40px;
+            max-width: 90%;
+        }
+
+        #start-modal h1 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 20px;
+            color: black;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        #start-modal p {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            color: black;
+            line-height: 2;
+            max-width: 600px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #start-button {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 16px;
+            color: white;
+            background: black;
+            border: none;
+            padding: 20px 40px;
+            cursor: pointer;
+            margin-top: 30px;
+        }
+
+        #start-button:hover {
+            background: #333;
+        }
+    </style>
+</head>
+<body>
+    <div id="start-modal">
+        <h1>THE CAT SAYS THE LID STAYS CLOSED</h1>
+        <p>Click to open hatches.</p>
+        <p>Mice, grandmas or monsters come out of the hatches.</p>
+        <p>Grandma hurts cat and kills mice.</p>
+        <p>Monsters kill grandma and are scared of too many mice.</p>
+        <p>Cat kills mice and gains health.</p>
+        <p>If cat runs out of health, you lose.</p>
+        <button id="start-button">START</button>
+    </div>
+
+    <div id="game">
+        <div id="hearts"></div>
+        <div id="game-over">GAME OVER</div>
+        <img id="cat" src="Assets/Cat/walking/walkingSouth1.png" alt="cat">
+    </div>
+
+    <audio id="music" loop>
+        <source src="Assets/TheCatSaysTheLidStaysClosed.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const cat = document.getElementById('cat');
+        const game = document.getElementById('game');
+        const heartsContainer = document.getElementById('hearts');
+        const gameOverText = document.getElementById('game-over');
+        const startModal = document.getElementById('start-modal');
+        const startButton = document.getElementById('start-button');
+        const music = document.getElementById('music');
+
+        let gameStarted = false;
+
+        startButton.addEventListener('click', () => {
+            startModal.style.display = 'none';
+            gameStarted = true;
+            music.play();
+        });
+
+        // Cat position and target
+        let catX = window.innerWidth / 2;
+        let catY = window.innerHeight / 2;
+        let targetX = catX;
+        let targetY = catY;
+
+        // Cat health
+        const MAX_HEALTH = 6; // 3 full hearts
+        let catHealth = MAX_HEALTH;
+        let isGameOver = false;
+        let damageImmunityTimer = 0;
+        const DAMAGE_IMMUNITY_TIME = 60; // frames of immunity after taking damage
+
+        // Animation state
+        let currentDirection = 'South';
+        let currentFrame = 1;
+        let frameCount = 0;
+        const FRAME_DELAY = 8;
+        const WALK_SPEED = 2;
+        const RUN_SPEED = 4;
+        const STOP_DISTANCE = 20;
+        const RUN_DISTANCE = 150;
+
+        // Door/lid state
+        let activeDoor = null;
+        let doorX = 0;
+        let doorY = 0;
+        let doorState = 'none';
+        let doorFrame = 1;
+        let doorFrameCount = 0;
+        const DOOR_FRAME_DELAY = 6;
+        const TOTAL_DOOR_FRAMES = 8;
+        const CAT_OFFSET_Y = -15;
+        const CAT_OFFSET_X = 20;
+
+        // Pawswipe state
+        let isPawswiping = false;
+        let pawswipeFrame = 1;
+        let pawswipeFrameCount = 0;
+        let pawswipeDirection = 'East';
+        const PAWSWIPE_FRAME_DELAY = 5;
+        const TOTAL_PAWSWIPE_FRAMES = 11;
+
+        // Jump state
+        let isJumping = false;
+        let jumpFrame = 1;
+        let jumpFrameCount = 0;
+        let jumpDirection = 'East';
+        const JUMP_FRAME_DELAY = 5;
+        const jumpFrames = { North: 3, East: 5, West: 5 };
+        let targetMouse = null;
+
+        // Entities
+        let mice = [];
+        let grandmas = [];
+        let monsters = [];
+
+        // Spawn settings
+        let spawnTimer = 0;
+        const SPAWN_INTERVAL = 80;
+        const MOUSE_SPEED = 1.5;
+        const GRANDMA_SPEED = 0.4;
+        const MONSTER_SPEED = 0.6;
+        const MOUSE_CATCH_DISTANCE = 25;
+        const GRANDMA_HURT_DISTANCE = 30;
+        const GRANDMA_AVOID_DISTANCE = 80; // Cat starts avoiding grandma at this distance
+        const MONSTER_KILL_DISTANCE = 35;
+        const MOUSE_SCARE_COUNT = 5; // mice needed to scare monster
+        const MOUSE_FRAME_DELAY = 6;
+        const GRANDMA_FRAME_DELAY = 10;
+        const MONSTER_FRAME_DELAY = 8;
+
+        // Score
+        let miceCaught = 0;
+
+        // Frame counts
+        const walkingFrames = { North: 6, South: 6, East: 6, West: 6 };
+        const runningFrames = { North: 4, South: 4, East: 5, West: 5 };
+        const mouseRunFrames = 4;
+        const grandmaWalkFrames = 6;
+        const monsterWalkFrames = 15;
+        const monsterSwordFrames = 7;
+
+        let isRunning = false;
+
+        // Initialize hearts display
+        function updateHeartsDisplay() {
+            heartsContainer.innerHTML = '';
+            const fullHearts = Math.floor(catHealth / 2);
+            const halfHeart = catHealth % 2;
+            const emptyHearts = Math.floor((MAX_HEALTH - catHealth) / 2);
+
+            for (let i = 0; i < fullHearts; i++) {
+                const img = document.createElement('img');
+                img.src = 'Assets/heart-full.png';
+                img.className = 'heart';
+                heartsContainer.appendChild(img);
+            }
+            if (halfHeart) {
+                const img = document.createElement('img');
+                img.src = 'Assets/heart-half.png';
+                img.className = 'heart';
+                heartsContainer.appendChild(img);
+            }
+            for (let i = 0; i < emptyHearts; i++) {
+                const img = document.createElement('img');
+                img.src = 'Assets/heart-empty.png';
+                img.className = 'heart';
+                heartsContainer.appendChild(img);
+            }
+        }
+
+        function damageCat(amount) {
+            if (damageImmunityTimer > 0 || isGameOver) return;
+            catHealth = Math.max(0, catHealth - amount);
+            damageImmunityTimer = DAMAGE_IMMUNITY_TIME;
+            updateHeartsDisplay();
+
+            if (catHealth <= 0) {
+                isGameOver = true;
+                gameOverText.style.display = 'block';
+            }
+        }
+
+        function healCat(amount) {
+            catHealth = Math.min(MAX_HEALTH, catHealth + amount);
+            updateHeartsDisplay();
+        }
+
+        // Initialize
+        updateHeartsDisplay();
+
+        // Click to create a door/lid
+        game.addEventListener('click', (e) => {
+            if (!gameStarted || doorState !== 'none' || isGameOver) return;
+
+            doorX = e.clientX;
+            doorY = e.clientY;
+
+            activeDoor = document.createElement('img');
+            activeDoor.className = 'door';
+            activeDoor.src = 'Assets/Door/Door1.png';
+            activeDoor.style.left = doorX + 'px';
+            activeDoor.style.top = doorY + 'px';
+            game.appendChild(activeDoor);
+
+            const approachFromLeft = catX < doorX;
+            targetX = doorX + (approachFromLeft ? -CAT_OFFSET_X : CAT_OFFSET_X);
+            targetY = doorY + CAT_OFFSET_Y;
+
+            doorState = 'opening';
+            doorFrame = 1;
+            spawnTimer = 0;
+        });
+
+        // Track mouse for idle following (works before game starts too)
+        document.addEventListener('mousemove', (e) => {
+            if (doorState === 'none' && mice.length === 0 && grandmas.length === 0 && !isJumping && !isGameOver) {
+                targetX = e.clientX;
+                targetY = e.clientY;
+            }
+        });
+
+        function getDirection(dx, dy) {
+            const absDx = Math.abs(dx);
+            const absDy = Math.abs(dy);
+            if (absDx > absDy) {
+                return dx > 0 ? 'East' : 'West';
+            } else {
+                return dy > 0 ? 'South' : 'North';
+            }
+        }
+
+        // Convert to grandma's 8-direction format
+        function getGrandmaDirection(dx, dy) {
+            const absDx = Math.abs(dx);
+            const absDy = Math.abs(dy);
+            const ratio = Math.min(absDx, absDy) / Math.max(absDx, absDy);
+
+            // If ratio > 0.4, use diagonal
+            if (ratio > 0.4) {
+                if (dx > 0 && dy > 0) return 'south-east';
+                if (dx < 0 && dy > 0) return 'south-west';
+                if (dx > 0 && dy < 0) return 'north-east';
+                return 'north-west';
+            } else {
+                if (absDx > absDy) {
+                    return dx > 0 ? 'east' : 'west';
+                } else {
+                    return dy > 0 ? 'south' : 'north';
+                }
+            }
+        }
+
+        function updateMovementSprite(direction, isMoving, running) {
+            if (isGameOver) return;
+            if (isMoving) {
+                if (running !== isRunning) {
+                    currentFrame = 1;
+                    frameCount = 0;
+                }
+                isRunning = running;
+                currentDirection = direction;
+                frameCount++;
+
+                const frames = running ? runningFrames : walkingFrames;
+                const animType = running ? 'running' : 'walking';
+
+                if (frameCount >= FRAME_DELAY) {
+                    frameCount = 0;
+                    currentFrame++;
+                    if (currentFrame > frames[currentDirection]) {
+                        currentFrame = 1;
+                    }
+                }
+
+                cat.src = `Assets/Cat/${animType}/${animType}${currentDirection}${currentFrame}.png`;
+            } else {
+                isRunning = false;
+                currentFrame = 1;
+                cat.src = `Assets/Cat/walking/walking${currentDirection}1.png`;
+            }
+
+            // Flicker when immune
+            if (damageImmunityTimer > 0) {
+                cat.style.opacity = Math.floor(damageImmunityTimer / 5) % 2 === 0 ? '0.5' : '1';
+            } else {
+                cat.style.opacity = '1';
+            }
+        }
+
+        function updatePawswipe() {
+            pawswipeFrameCount++;
+            if (pawswipeFrameCount >= PAWSWIPE_FRAME_DELAY) {
+                pawswipeFrameCount = 0;
+                pawswipeFrame++;
+                if (pawswipeFrame > TOTAL_PAWSWIPE_FRAMES) {
+                    isPawswiping = false;
+                    pawswipeFrame = 1;
+                    return true;
+                }
+            }
+            cat.src = `Assets/Cat/pawswipe/pawSwipe${pawswipeDirection}${pawswipeFrame}.png`;
+            return false;
+        }
+
+        function updateJump() {
+            jumpFrameCount++;
+            if (jumpFrameCount >= JUMP_FRAME_DELAY) {
+                jumpFrameCount = 0;
+                jumpFrame++;
+                const maxFrames = jumpFrames[jumpDirection] || 5;
+                if (jumpFrame > maxFrames) {
+                    isJumping = false;
+                    jumpFrame = 1;
+                    if (targetMouse && mice.includes(targetMouse)) {
+                        targetMouse.element.remove();
+                        mice = mice.filter(m => m !== targetMouse);
+                        miceCaught++;
+                        healCat(1); // Heal half a heart per mouse
+                        console.log('Mice caught:', miceCaught);
+                    }
+                    targetMouse = null;
+                    return true;
+                }
+            }
+            cat.src = `Assets/Cat/jump/jump${jumpDirection}${jumpFrame}.png`;
+            return false;
+        }
+
+        function updateDoor() {
+            if (!activeDoor) return;
+
+            doorFrameCount++;
+            if (doorFrameCount >= DOOR_FRAME_DELAY) {
+                doorFrameCount = 0;
+
+                if (doorState === 'opening') {
+                    doorFrame++;
+                    if (doorFrame > TOTAL_DOOR_FRAMES) {
+                        doorFrame = TOTAL_DOOR_FRAMES;
+                        doorState = 'waiting';
+                    }
+                } else if (doorState === 'closing') {
+                    doorFrame--;
+                    if (doorFrame < 1) {
+                        activeDoor.remove();
+                        activeDoor = null;
+                        doorState = 'none';
+                        doorFrame = 1;
+                        return;
+                    }
+                }
+
+                if (activeDoor) {
+                    activeDoor.src = `Assets/Door/Door${doorFrame}.png`;
+                }
+            }
+        }
+
+        function spawnEntity() {
+            // Random selection: 60% mouse, 25% grandma, 15% monster
+            const roll = Math.random();
+            if (roll < 0.6) {
+                spawnMouse();
+            } else if (roll < 0.85) {
+                spawnGrandma();
+            } else {
+                spawnMonster();
+            }
+        }
+
+        function spawnMouse() {
+            const angle = Math.random() * Math.PI * 2;
+            const dirX = Math.cos(angle);
+            const dirY = Math.sin(angle);
+
+            let mouseDir;
+            if (Math.abs(dirX) > Math.abs(dirY)) {
+                mouseDir = dirX > 0 ? 'East' : 'West';
+            } else {
+                mouseDir = dirY > 0 ? 'South' : 'North';
+            }
+
+            const mouseEl = document.createElement('img');
+            mouseEl.className = 'mouse';
+            mouseEl.src = `Assets/Mouse/Mouse/mouseRun${mouseDir}1.png`;
+            mouseEl.style.left = doorX + 'px';
+            mouseEl.style.top = doorY + 'px';
+            game.appendChild(mouseEl);
+
+            mice.push({
+                element: mouseEl,
+                x: doorX,
+                y: doorY,
+                dirX: dirX,
+                dirY: dirY,
+                direction: mouseDir,
+                frame: 1,
+                frameCount: 0
+            });
+        }
+
+        function spawnGrandma() {
+            const angle = Math.random() * Math.PI * 2;
+            const dirX = Math.cos(angle);
+            const dirY = Math.sin(angle);
+            const direction = getGrandmaDirection(dirX, dirY);
+
+            const el = document.createElement('img');
+            el.className = 'grandma';
+            el.src = `Assets/Grandma/walk/${direction}/frame_000.png`;
+            el.style.left = doorX + 'px';
+            el.style.top = doorY + 'px';
+            game.appendChild(el);
+
+            grandmas.push({
+                element: el,
+                x: doorX,
+                y: doorY,
+                dirX: dirX,
+                dirY: dirY,
+                direction: direction,
+                frame: 0,
+                frameCount: 0,
+                state: 'walking', // 'walking', 'picking-up'
+                pickupTarget: null
+            });
+        }
+
+        function spawnMonster() {
+            const angle = Math.random() * Math.PI * 2;
+            const dirX = Math.cos(angle);
+            const dirY = Math.sin(angle);
+
+            const el = document.createElement('img');
+            el.className = 'monster';
+            el.src = 'Assets/Monster/monsterWalk/monsterWalk1.png';
+            el.style.left = doorX + 'px';
+            el.style.top = doorY + 'px';
+            game.appendChild(el);
+
+            monsters.push({
+                element: el,
+                x: doorX,
+                y: doorY,
+                dirX: dirX,
+                dirY: dirY,
+                frame: 1,
+                frameCount: 0,
+                state: 'walking', // 'walking', 'attacking', 'fleeing'
+                attackTarget: null,
+                attackFrame: 1
+            });
+        }
+
+        function updateMice() {
+            const margin = 20;
+            const maxX = window.innerWidth - margin;
+            const maxY = window.innerHeight - margin;
+
+            for (let i = mice.length - 1; i >= 0; i--) {
+                const mouse = mice[i];
+
+                mouse.x += mouse.dirX * MOUSE_SPEED;
+                mouse.y += mouse.dirY * MOUSE_SPEED;
+
+                let bounced = false;
+                if (mouse.x < margin) { mouse.x = margin; mouse.dirX = Math.abs(mouse.dirX); bounced = true; }
+                else if (mouse.x > maxX) { mouse.x = maxX; mouse.dirX = -Math.abs(mouse.dirX); bounced = true; }
+                if (mouse.y < margin) { mouse.y = margin; mouse.dirY = Math.abs(mouse.dirY); bounced = true; }
+                else if (mouse.y > maxY) { mouse.y = maxY; mouse.dirY = -Math.abs(mouse.dirY); bounced = true; }
+
+                if (bounced) {
+                    if (Math.abs(mouse.dirX) > Math.abs(mouse.dirY)) {
+                        mouse.direction = mouse.dirX > 0 ? 'East' : 'West';
+                    } else {
+                        mouse.direction = mouse.dirY > 0 ? 'South' : 'North';
+                    }
+                }
+
+                mouse.frameCount++;
+                if (mouse.frameCount >= MOUSE_FRAME_DELAY) {
+                    mouse.frameCount = 0;
+                    mouse.frame++;
+                    if (mouse.frame > mouseRunFrames) mouse.frame = 1;
+                    mouse.element.src = `Assets/Mouse/Mouse/mouseRun${mouse.direction}${mouse.frame}.png`;
+                }
+
+                mouse.element.style.left = mouse.x + 'px';
+                mouse.element.style.top = mouse.y + 'px';
+            }
+        }
+
+        function updateGrandmas() {
+            const margin = 20;
+            const maxX = window.innerWidth - margin;
+            const maxY = window.innerHeight - margin;
+
+            for (let i = grandmas.length - 1; i >= 0; i--) {
+                const grandma = grandmas[i];
+
+                // Check for nearby mice to pick up
+                if (grandma.state === 'walking') {
+                    for (let j = mice.length - 1; j >= 0; j--) {
+                        const mouse = mice[j];
+                        const dx = mouse.x - grandma.x;
+                        const dy = mouse.y - grandma.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 30) {
+                            // Kill mouse
+                            mouse.element.remove();
+                            mice.splice(j, 1);
+                            grandma.state = 'picking-up';
+                            grandma.frame = 0;
+                            grandma.frameCount = 0;
+                            break;
+                        }
+                    }
+
+                    // Check if grandma hurts cat
+                    const catDx = catX - grandma.x;
+                    const catDy = catY - grandma.y;
+                    const catDist = Math.sqrt(catDx * catDx + catDy * catDy);
+                    if (catDist < GRANDMA_HURT_DISTANCE) {
+                        damageCat(1);
+                    }
+                }
+
+                if (grandma.state === 'picking-up') {
+                    grandma.frameCount++;
+                    if (grandma.frameCount >= GRANDMA_FRAME_DELAY) {
+                        grandma.frameCount = 0;
+                        grandma.frame++;
+                        if (grandma.frame > 4) {
+                            grandma.state = 'walking';
+                            grandma.frame = 0;
+                        }
+                    }
+                    grandma.element.src = `Assets/Grandma/picking-up/${grandma.direction}/frame_00${grandma.frame}.png`;
+                } else {
+                    // Chase the cat
+                    const chaseDx = catX - grandma.x;
+                    const chaseDy = catY - grandma.y;
+                    const chaseDist = Math.sqrt(chaseDx * chaseDx + chaseDy * chaseDy);
+                    if (chaseDist > 1) {
+                        grandma.dirX = chaseDx / chaseDist;
+                        grandma.dirY = chaseDy / chaseDist;
+                    }
+
+                    // Move grandma
+                    grandma.x += grandma.dirX * GRANDMA_SPEED;
+                    grandma.y += grandma.dirY * GRANDMA_SPEED;
+
+                    // Keep in bounds
+                    grandma.x = Math.max(margin, Math.min(maxX, grandma.x));
+                    grandma.y = Math.max(margin, Math.min(maxY, grandma.y));
+
+                    // Update direction for sprite
+                    grandma.direction = getGrandmaDirection(grandma.dirX, grandma.dirY);
+
+                    grandma.frameCount++;
+                    if (grandma.frameCount >= GRANDMA_FRAME_DELAY) {
+                        grandma.frameCount = 0;
+                        grandma.frame++;
+                        if (grandma.frame > 5) grandma.frame = 0;
+                    }
+                    grandma.element.src = `Assets/Grandma/walk/${grandma.direction}/frame_00${grandma.frame}.png`;
+                }
+
+                grandma.element.style.left = grandma.x + 'px';
+                grandma.element.style.top = grandma.y + 'px';
+            }
+        }
+
+        function updateMonsters() {
+            const margin = 20;
+            const maxX = window.innerWidth - margin;
+            const maxY = window.innerHeight - margin;
+
+            for (let i = monsters.length - 1; i >= 0; i--) {
+                const monster = monsters[i];
+
+                // Check if scared by too many mice
+                if (mice.length >= MOUSE_SCARE_COUNT && monster.state !== 'fleeing') {
+                    monster.state = 'fleeing';
+                    // Flee towards nearest edge
+                    const toLeft = monster.x;
+                    const toRight = window.innerWidth - monster.x;
+                    const toTop = monster.y;
+                    const toBottom = window.innerHeight - monster.y;
+                    const minDist = Math.min(toLeft, toRight, toTop, toBottom);
+
+                    if (minDist === toLeft) { monster.dirX = -1; monster.dirY = 0; }
+                    else if (minDist === toRight) { monster.dirX = 1; monster.dirY = 0; }
+                    else if (minDist === toTop) { monster.dirX = 0; monster.dirY = -1; }
+                    else { monster.dirX = 0; monster.dirY = 1; }
+                }
+
+                // Look for grandmas to attack
+                if (monster.state === 'walking') {
+                    let nearestGrandma = null;
+                    let nearestDist = Infinity;
+                    for (const grandma of grandmas) {
+                        const dx = grandma.x - monster.x;
+                        const dy = grandma.y - monster.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < nearestDist) {
+                            nearestDist = dist;
+                            nearestGrandma = grandma;
+                        }
+                    }
+
+                    if (nearestGrandma && nearestDist < MONSTER_KILL_DISTANCE) {
+                        monster.state = 'attacking';
+                        monster.attackTarget = nearestGrandma;
+                        monster.attackFrame = 1;
+                        monster.frameCount = 0;
+                    } else if (nearestGrandma) {
+                        // Move towards grandma
+                        const dx = nearestGrandma.x - monster.x;
+                        const dy = nearestGrandma.y - monster.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        monster.dirX = dx / dist;
+                        monster.dirY = dy / dist;
+                    }
+                }
+
+                if (monster.state === 'attacking') {
+                    monster.frameCount++;
+                    if (monster.frameCount >= MONSTER_FRAME_DELAY) {
+                        monster.frameCount = 0;
+                        monster.attackFrame++;
+                        if (monster.attackFrame > monsterSwordFrames) {
+                            // Kill grandma
+                            if (monster.attackTarget && grandmas.includes(monster.attackTarget)) {
+                                monster.attackTarget.element.remove();
+                                grandmas = grandmas.filter(g => g !== monster.attackTarget);
+                            }
+                            monster.state = 'walking';
+                            monster.attackFrame = 1;
+                            monster.attackTarget = null;
+                        }
+                    }
+                    monster.element.src = `Assets/Monster/monsterSwordHit/monsterSwordHit${monster.attackFrame}.png`;
+                } else if (monster.state === 'fleeing') {
+                    monster.x += monster.dirX * MONSTER_SPEED * 3; // Flee faster
+                    monster.y += monster.dirY * MONSTER_SPEED * 3;
+
+                    monster.frameCount++;
+                    if (monster.frameCount >= MONSTER_FRAME_DELAY) {
+                        monster.frameCount = 0;
+                        monster.frame++;
+                        if (monster.frame > monsterWalkFrames) monster.frame = 1;
+                    }
+                    monster.element.src = `Assets/Monster/monsterWalk/monsterWalk${monster.frame}.png`;
+
+                    // Remove if off screen
+                    if (monster.x < -50 || monster.x > window.innerWidth + 50 ||
+                        monster.y < -50 || monster.y > window.innerHeight + 50) {
+                        monster.element.remove();
+                        monsters.splice(i, 1);
+                        continue;
+                    }
+                } else {
+                    // Walking - chase nearest grandma if any exist
+                    let nearestGrandma = null;
+                    let nearestDist = Infinity;
+                    for (const grandma of grandmas) {
+                        const dx = grandma.x - monster.x;
+                        const dy = grandma.y - monster.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < nearestDist) {
+                            nearestDist = dist;
+                            nearestGrandma = grandma;
+                        }
+                    }
+
+                    if (nearestGrandma) {
+                        // Chase grandma
+                        const dx = nearestGrandma.x - monster.x;
+                        const dy = nearestGrandma.y - monster.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist > 1) {
+                            monster.dirX = dx / dist;
+                            monster.dirY = dy / dist;
+                        }
+                    }
+
+                    monster.x += monster.dirX * MONSTER_SPEED;
+                    monster.y += monster.dirY * MONSTER_SPEED;
+
+                    // Keep in bounds
+                    monster.x = Math.max(margin, Math.min(maxX, monster.x));
+                    monster.y = Math.max(margin, Math.min(maxY, monster.y));
+
+                    monster.frameCount++;
+                    if (monster.frameCount >= MONSTER_FRAME_DELAY) {
+                        monster.frameCount = 0;
+                        monster.frame++;
+                        if (monster.frame > monsterWalkFrames) monster.frame = 1;
+                    }
+                    monster.element.src = `Assets/Monster/monsterWalk/monsterWalk${monster.frame}.png`;
+                }
+
+                monster.element.style.left = monster.x + 'px';
+                monster.element.style.top = monster.y + 'px';
+            }
+        }
+
+        function findNearestMouse() {
+            let nearest = null;
+            let nearestDist = Infinity;
+
+            for (const mouse of mice) {
+                const dx = mouse.x - catX;
+                const dy = mouse.y - catY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < nearestDist) {
+                    nearestDist = dist;
+                    nearest = mouse;
+                }
+            }
+
+            return { mouse: nearest, distance: nearestDist };
+        }
+
+        function gameLoop() {
+            if (isGameOver) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            // Damage immunity countdown
+            if (damageImmunityTimer > 0) damageImmunityTimer--;
+
+            updateDoor();
+            updateMice();
+            updateGrandmas();
+            updateMonsters();
+
+            // Spawn entities while door is open
+            if (doorState === 'waiting' || doorState === 'opening') {
+                spawnTimer++;
+                if (spawnTimer >= SPAWN_INTERVAL) {
+                    spawnTimer = 0;
+                    spawnEntity();
+                }
+            }
+
+            if (isJumping) {
+                updateJump();
+                if (targetMouse) {
+                    const dx = targetMouse.x - catX;
+                    const dy = targetMouse.y - catY;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist > 5) {
+                        catX += (dx / dist) * RUN_SPEED;
+                        catY += (dy / dist) * RUN_SPEED;
+                    }
+                }
+            } else if (isPawswiping) {
+                const finished = updatePawswipe();
+                if (finished) {
+                    doorState = 'closing';
+                }
+            } else {
+                const { mouse: nearestMouse, distance: mouseDist } = findNearestMouse();
+
+                if (nearestMouse && mouseDist <= MOUSE_CATCH_DISTANCE && !isJumping) {
+                    isJumping = true;
+                    jumpFrame = 1;
+                    jumpFrameCount = 0;
+                    targetMouse = nearestMouse;
+
+                    const dx = nearestMouse.x - catX;
+                    const dy = nearestMouse.y - catY;
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        jumpDirection = dx > 0 ? 'East' : 'West';
+                    } else {
+                        jumpDirection = dy < 0 ? 'North' : 'East';
+                    }
+                } else if (mice.length > 0 && doorState === 'none') {
+                    if (nearestMouse) {
+                        targetX = nearestMouse.x;
+                        targetY = nearestMouse.y;
+                    }
+                }
+
+                // If grandma is very close, flee from her
+                let fleeingFromGrandma = false;
+                for (const grandma of grandmas) {
+                    const gDx = catX - grandma.x;
+                    const gDy = catY - grandma.y;
+                    const gDist = Math.sqrt(gDx * gDx + gDy * gDy);
+
+                    if (gDist < 60) { // Very close - actively flee
+                        fleeingFromGrandma = true;
+                        // Set target to flee direction
+                        targetX = catX + gDx * 3;
+                        targetY = catY + gDy * 3;
+                        break;
+                    }
+                }
+
+                const dx = targetX - catX;
+                const dy = targetY - catY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (doorState === 'waiting' && distance <= STOP_DISTANCE) {
+                    isPawswiping = true;
+                    pawswipeFrame = 1;
+                    pawswipeFrameCount = 0;
+                    pawswipeDirection = (currentDirection === 'East' || currentDirection === 'South') ? 'West' : 'East';
+                } else if (distance > STOP_DISTANCE) {
+                    const shouldRun = (doorState !== 'none' && distance > RUN_DISTANCE) || mice.length > 0 || grandmas.length > 0;
+                    const speed = shouldRun ? RUN_SPEED : WALK_SPEED;
+
+                    let moveX = dx / distance;
+                    let moveY = dy / distance;
+
+                    // Avoid grandmas while moving
+                    for (const grandma of grandmas) {
+                        const gDx = catX - grandma.x;
+                        const gDy = catY - grandma.y;
+                        const gDist = Math.sqrt(gDx * gDx + gDy * gDy);
+
+                        if (gDist < GRANDMA_AVOID_DISTANCE && gDist > 0) {
+                            // Add avoidance force (stronger when closer)
+                            const avoidStrength = (GRANDMA_AVOID_DISTANCE - gDist) / GRANDMA_AVOID_DISTANCE;
+                            moveX += (gDx / gDist) * avoidStrength * 1.5;
+                            moveY += (gDy / gDist) * avoidStrength * 1.5;
+                        }
+                    }
+
+                    // Normalize the combined movement vector
+                    const moveDist = Math.sqrt(moveX * moveX + moveY * moveY);
+                    if (moveDist > 0) {
+                        moveX /= moveDist;
+                        moveY /= moveDist;
+                    }
+
+                    catX += moveX * speed;
+                    catY += moveY * speed;
+
+                    const direction = getDirection(moveX, moveY);
+                    updateMovementSprite(direction, true, shouldRun);
+                } else {
+                    updateMovementSprite(currentDirection, false, false);
+                }
+            }
+
+            cat.style.left = catX + 'px';
+            cat.style.top = catY + 'px';
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            const margin = 20;
+            const maxX = window.innerWidth - margin;
+            const maxY = window.innerHeight - margin;
+
+            catX = Math.max(margin, Math.min(maxX, catX));
+            catY = Math.max(margin, Math.min(maxY, catY));
+
+            for (const mouse of mice) {
+                mouse.x = Math.max(margin, Math.min(maxX, mouse.x));
+                mouse.y = Math.max(margin, Math.min(maxY, mouse.y));
+            }
+            for (const grandma of grandmas) {
+                grandma.x = Math.max(margin, Math.min(maxX, grandma.x));
+                grandma.y = Math.max(margin, Math.min(maxY, grandma.y));
+            }
+            for (const monster of monsters) {
+                monster.x = Math.max(margin, Math.min(maxX, monster.x));
+                monster.y = Math.max(margin, Math.min(maxY, monster.y));
+            }
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
